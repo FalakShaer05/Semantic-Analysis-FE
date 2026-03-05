@@ -1,10 +1,32 @@
 import { useState } from "react";
 
-const badgeColor = (value) => {
-  if (value === "VERY_LIKELY") return "#2ecc71";
-  if (value === "LIKELY") return "#f39c12";
-  return "#95a5a6";
+const emotionColor = (type) => {
+  switch (type) {
+    case "HAPPY":
+      return "#22c55e";
+    case "ANGRY":
+      return "#ef4444";
+    case "SAD":
+      return "#3b82f6";
+    case "CALM":
+      return "#6366f1";
+    case "SURPRISED":
+      return "#f97316";
+    case "CONFUSED":
+      return "#eab308";
+    case "DISGUSTED":
+      return "#a855f7";
+    case "FEAR":
+      return "#f97316";
+    default:
+      return "#6b7280";
+  }
 };
+
+const yesNoStyle = (value) =>
+  value
+    ? { background: "#dcfce7", color: "#166534" } // Yes → green
+    : { background: "#fee2e2", color: "#b91c1c" }; // No → red
 
 
 const styles = {
@@ -74,7 +96,8 @@ const styles = {
     marginBottom: 8,
   },
   badge: {
-    color: "#fff",
+    color: "#111827",
+    background: "#e5e7eb",
     padding: "2px 8px",
     borderRadius: 6,
     fontSize: 12,
@@ -88,6 +111,16 @@ function App() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  const primaryEmotion =
+    result &&
+    result.face &&
+    Array.isArray(result.face.Emotions) &&
+    result.face.Emotions.length > 0
+      ? result.face.Emotions.reduce((max, e) =>
+          e.Confidence > max.Confidence ? e : max
+        )
+      : null;
+
   const handleUpload = async () => {
     if (!image) return;
 
@@ -95,7 +128,7 @@ function App() {
     const formData = new FormData();
     formData.append("file", image);
 
-    const res = await fetch("http://localhost:3000/api/mood/file", {
+    const res = await fetch("http://localhost:3002/api/mood/file", {
       method: "POST",
       body: formData,
     });
@@ -143,7 +176,7 @@ function App() {
 
             <p>
               Face detected:{" "}
-              <strong>{result.error ? "❌ No" : "✅ Yes"}</strong>
+              <strong>{result.face ? "✅ Yes" : "❌ No"}</strong>
             </p>
 
             <p>
@@ -166,29 +199,117 @@ function App() {
             {result.face && (
               <>
                 <h4>Face Attributes</h4>
+                {primaryEmotion && (
+                  <p>
+                    Primary emotion:{" "}
+                    <strong>{primaryEmotion.Type.toLowerCase()}</strong>{" "}
+                    ({primaryEmotion.Confidence.toFixed(1)}%)
+                  </p>
+                )}
+
+                <p>
+                  Age range:{" "}
+                  <strong>
+                    {result.face.AgeRange?.Low} - {result.face.AgeRange?.High}
+                  </strong>
+                </p>
+                <p>
+                  Gender: <strong>{result.face.Gender?.Value}</strong>
+                </p>
+
                 <ul style={styles.list}>
-                  {[
-                    ["😊 Joy", result.face.joyLikelihood],
-                    ["😢 Sorrow", result.face.sorrowLikelihood],
-                    ["😠 Anger", result.face.angerLikelihood],
-                    ["😲 Surprise", result.face.surpriseLikelihood],
-                    ["🌗 Under Exposed", result.face.underExposedLikelihood],
-                    ["🌫 Blurred", result.face.blurredLikelihood],
-                    ["🧢 Headwear", result.face.headwearLikelihood],
-                  ].map(([label, value]) => (
-                    <li key={label} style={styles.listItem}>
-                      {label}
-                      <span
-                        style={{
-                          ...styles.badge,
-                          background: badgeColor(value),
-                        }}
-                      >
-                        {value}
-                      </span>
-                    </li>
-                  ))}
+                  <li style={styles.listItem}>
+                    Smile
+                    <span
+                      style={{
+                        ...styles.badge,
+                        ...yesNoStyle(result.face.Smile?.Value),
+                      }}
+                    >
+                      {result.face.Smile?.Value ? "Yes" : "No"}
+                    </span>
+                  </li>
+                  <li style={styles.listItem}>
+                    Eyes open
+                    <span
+                      style={{
+                        ...styles.badge,
+                        ...yesNoStyle(result.face.EyesOpen?.Value),
+                      }}
+                    >
+                      {result.face.EyesOpen?.Value ? "Yes" : "No"}
+                    </span>
+                  </li>
+                  <li style={styles.listItem}>
+                    Beard
+                    <span
+                      style={{
+                        ...styles.badge,
+                        ...yesNoStyle(result.face.Beard?.Value),
+                      }}
+                    >
+                      {result.face.Beard?.Value ? "Yes" : "No"}
+                    </span>
+                  </li>
+                  <li style={styles.listItem}>
+                    Mustache
+                    <span
+                      style={{
+                        ...styles.badge,
+                        ...yesNoStyle(result.face.Mustache?.Value),
+                      }}
+                    >
+                      {result.face.Mustache?.Value ? "Yes" : "No"}
+                    </span>
+                  </li>
+                  <li style={styles.listItem}>
+                    Eyeglasses
+                    <span
+                      style={{
+                        ...styles.badge,
+                        ...yesNoStyle(result.face.Eyeglasses?.Value),
+                      }}
+                    >
+                      {result.face.Eyeglasses?.Value ? "Yes" : "No"}
+                    </span>
+                  </li>
+                  <li style={styles.listItem}>
+                    Sunglasses
+                    <span
+                      style={{
+                        ...styles.badge,
+                        ...yesNoStyle(result.face.Sunglasses?.Value),
+                      }}
+                    >
+                      {result.face.Sunglasses?.Value ? "Yes" : "No"}
+                    </span>
+                  </li>
                 </ul>
+
+                {result.face.Emotions && result.face.Emotions.length > 0 && (
+                  <>
+                    <h4>All Emotions</h4>
+                    <ul style={styles.list}>
+                      {result.face.Emotions.map((emotion) => (
+                        <li
+                          key={emotion.Type}
+                          style={{ ...styles.listItem, alignItems: "center" }}
+                        >
+                          {emotion.Type.toLowerCase()}
+                          <span
+                            style={{
+                              ...styles.badge,
+                              background: emotionColor(emotion.Type),
+                              color: "#fff",
+                            }}
+                          >
+                            {emotion.Confidence.toFixed(1)}%
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </>
             )}
           </div>
