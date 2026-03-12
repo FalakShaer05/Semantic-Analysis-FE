@@ -1,5 +1,35 @@
 import { useState } from "react";
 
+export const moodConfig = {
+  Happy: {
+    color: "#ED8F2A",
+  },
+  Healthy: {
+    color: "#66E542",
+  },
+  Excited: {
+    color: "#C7C72E",
+  },
+  Anxious: {
+    color: "#4B23E6",
+  },
+  "In Love": {
+    color: "#E33A86",
+  },
+  Calm: {
+    color: "#0F2AE6",
+  },
+  Sad: {
+    color: "#9A9A9A",
+  },
+  Bored: {
+    color: "#D3D3D3",
+  },
+  Angry: {
+    color: "#F23818",
+  },
+};
+
 const emotionColor = (type) => {
   switch (type) {
     case "HAPPY":
@@ -83,7 +113,6 @@ const styles = {
   },
   progressBar: {
     height: "100%",
-    background: "#22c55e",
     borderRadius: 5,
   },
   list: {
@@ -180,7 +209,14 @@ function App() {
             </p>
 
             <p>
-              Mood: <strong>{result.mood}</strong>
+              Mood:{" "}
+              <strong
+                style={{
+                  color: moodConfig[result.mood]?.color || "#111827",
+                }}
+              >
+                {result.mood}
+              </strong>
             </p>
 
             <div style={{ marginBottom: 10 }}>
@@ -190,6 +226,8 @@ function App() {
                   style={{
                     ...styles.progressBar,
                     width: `${result.confidence * 100}%`,
+                    background:
+                      moodConfig[result.mood]?.color || "#22c55e",
                   }}
                 />
               </div>
